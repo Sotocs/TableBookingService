@@ -1,3 +1,4 @@
+
 from django.contrib import admin
 
 from .models import Reservation
@@ -15,6 +16,11 @@ class ReservationAdmin(admin.ModelAdmin):
         "guests_count",
         "status",
     )
-    list_filter = ("status", "date")
-    search_fields = ("user__username",)
-    list_editable = ("status",)
+    list_filter = ("status", "date", "table__restaurant")
+    search_fields = (
+        "user__username",
+        "user__email",
+        "table__restaurant__name",
+    )
+    readonly_fields = ("created_at",)
+    date_hierarchy = "date"
