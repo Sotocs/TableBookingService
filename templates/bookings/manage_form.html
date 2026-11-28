@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — QuickSeat{% endblock %}
+{% block content %}<section class="section-space"><div class="container" style="max-width:680px"><div class="eyebrow">Панель администратора бронирований</div><h1 class="display-5 mt-2">{{ title }}</h1><form method="post" class="bg-light rounded-4 p-4 mt-4">{% csrf_token %}{% for field in form %}<div class="mb-3">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}{% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}<button class="btn btn-primary">Сохранить</button><a class="btn btn-link" href="{% url 'booking_manage_list' %}">Назад</a></form></div></section>{% endblock %}
+

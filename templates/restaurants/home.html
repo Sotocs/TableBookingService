@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}QuickSeat — выбор ресторана{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="page-title">Выберите ресторан</h1>
+  {% if restaurants %}
+    <div class="row justify-content-center g-4">
+      {% for restaurant in restaurants %}
+        <div class="col-md-6 col-lg-5">
+          <article class="card h-100">
+            {% if restaurant.image %}<img class="card-img-top" src="{{ restaurant.image.url }}" alt="{{ restaurant.name }}">{% endif %}
+            <div class="card-body p-4 text-center">
+              <h2 class="h4 mb-2">{{ restaurant.name }}</h2>
+              <p class="text-muted mb-3">{{ restaurant.address }}</p>
+              <p class="small mb-3">Часы работы: {{ restaurant.opening_time|time:"H:i" }}–{{ restaurant.closing_time|time:"H:i" }}</p>
+              <p>{{ restaurant.description|truncatewords:20 }}</p>
+              {% with services=restaurant.services.all %}
+                {% if services %}<p class="small text-muted mb-3">Услуги: {% for service in services %}{% if service.is_active %}{{ service.title }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</p>{% endif %}
+              {% endwith %}
+              {% if restaurant.phone %}<p class="small mb-3"><a href="tel:{{ restaurant.phone }}">{{ restaurant.phone }}</a></p>{% endif %}
+              <a class="btn btn-primary" href="{% url 'restaurant_detail' restaurant.pk %}">Подробнее</a>
+              <a class="btn btn-outline-primary" href="{% url 'reservation' restaurant.pk %}">Оставить заявку</a>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel p-5 text-center">Рестораны скоро появятся.</div>
+  {% endif %}
+</div>
+{% endblock %}

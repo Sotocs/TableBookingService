@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Заявка в {{ restaurant.name }} — QuickSeat{% endblock %}
+{% block content %}
+<div class="container" style="max-width:720px">
+  <h1 class="page-title">{% if editing %}Изменить заявку{% else %}Заявка на бронирование{% endif %}</h1>
+  <div class="panel p-4 p-md-5">
+    <p class="text-center text-muted mb-4">{{ restaurant.name }} · {{ restaurant.address }}<br>Часы работы: {{ restaurant.opening_time|time:"H:i" }}–{{ restaurant.closing_time|time:"H:i" }}</p>
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="small text-danger mt-1">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="text-center mt-4"><button class="btn btn-primary px-4">Отправить заявку</button></div>
+    </form>
+    <section class="border-top mt-4 pt-4" id="table-availability" data-url="{% url 'restaurant_availability' restaurant.pk %}" aria-live="polite">
+      <h2 class="h5">Свободные столики</h2>
+      <p class="small text-muted mb-0" id="availability-message">Укажите дату, время и число гостей, чтобы проверить доступность.</p>
+      <ul class="small mt-2 mb-0" id="availability-list"></ul>
+    </section>
+    <p class="text-muted text-center small mt-3 mb-0">Администратор ресторана назначит столик и подтвердит бронирование.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const availability = document.getElementById("table-availability");
+  const availabilityMessage = document.getElementById("availability-message");
+  const availabilityList = document.getElementById("availability-list");
+  const startTimeInput = document.getElementById("id_start_time");
+  const durationInput = document.getElementById("id_duration_minutes");
+  const availabilityFields = ["date", "start_time", "duration_minutes", "guests_count"]
+    .map((name) => document.getElementById(`id_${name}`));
+  let availabilityTimer;
+
+  function updateStartTimeLimits() {
+    const [closingHour, closingMinute] = startTimeInput.dataset.closingTime
+      .split(":")
+      .map(Number);
+    const duration = Number(durationInput.value);
+    const latestStart = Math.max(0, closingHour * 60 + closingMinute - duration);
+    startTimeInput.min = startTimeInput.dataset.openingTime;
+    startTimeInput.max = `${String(Math.floor(latestStart / 60)).padStart(2, "0")}:${String(latestStart % 60).padStart(2, "0")}`;
+  }
+
+  async function loadAvailability() {
+    const values = availabilityFields.map((field) => field.value);
+    if (values.some((value) => !value)) {
+      availabilityMessage.textContent = "Укажите дату, время и число гостей, чтобы проверить доступность.";
+      availabilityList.replaceChildren();
+      return;
+    }
+
+    const query = new URLSearchParams(
+      Object.fromEntries(availabilityFields.map((field) => [field.name, field.value])),
+    );
+    availabilityMessage.textContent = "Проверяем свободные столики…";
+    availabilityList.replaceChildren();
+    try {
+      const response = await fetch(`${availability.dataset.url}?${query}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      if (!result.count) {
+        availabilityMessage.textContent = "На это время подходящих свободных столиков нет.";
+        return;
+      }
+      availabilityMessage.textContent = `Свободно столиков: ${result.count}`;
+      result.available_tables.forEach((table) => {
+        const item = document.createElement("li");
+        item.textContent = `№${table.number} · ${table.capacity} мест`;
+        availabilityList.append(item);
+      });
+    } catch (error) {
+      availabilityMessage.textContent = error.message || "Не удалось проверить доступность.";
+    }
+  }
+
+  availabilityFields.forEach((field) => {
+    field.addEventListener("change", () => {
+      window.clearTimeout(availabilityTimer);
+      availabilityTimer = window.setTimeout(loadAvailability, 150);
+    });
+  });
+  durationInput.addEventListener("change", updateStartTimeLimits);
+  updateStartTimeLimits();
+</script>
+{% endblock %}

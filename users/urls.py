@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from bookings.views import profile
+
 from . import views
 
 urlpatterns = [

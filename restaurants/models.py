@@ -1,4 +1,6 @@
+from datetime import time
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -11,9 +13,26 @@ class Restaurant(models.Model):
     address = models.CharField("Адрес", max_length=255)
     phone = models.CharField("Телефон", max_length=20, blank=True)
     email = models.EmailField("Электронная почта", blank=True)
+    opening_time = models.TimeField("Время открытия", default=time(10, 0))
+    closing_time = models.TimeField("Время закрытия", default=time(23, 0))
     image = models.ImageField(
-        "Фотография",
+        "Фото экстерьера",
         upload_to="restaurants/",
+        blank=True,
+    )
+    interior_image = models.ImageField(
+        "Фото интерьера",
+        upload_to="restaurants/interiors/",
+        blank=True,
+    )
+    interior_image_2 = models.ImageField(
+        "Фото интерьера 2",
+        upload_to="restaurants/interiors/",
+        blank=True,
+    )
+    interior_image_3 = models.ImageField(
+        "Фото интерьера 3",
+        upload_to="restaurants/interiors/",
         blank=True,
     )
     is_active = models.BooleanField("Активен", default=True)
@@ -26,6 +45,14 @@ class Restaurant(models.Model):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.opening_time and self.closing_time:
+            if self.opening_time >= self.closing_time:
+                raise ValidationError(
+                    {"closing_time": "Время закрытия должно быть позже открытия."}
+                )
 
 
 class Table(models.Model):
@@ -56,8 +83,7 @@ class Table(models.Model):
 
     def __str__(self):
         return (
-            f"{self.restaurant.name}: "
-            f"столик №{self.number} ({self.capacity} мест)"
+            f"{self.restaurant.name}: " f"столик №{self.number} ({self.capacity} мест)"
         )
 
 
@@ -112,27 +138,3 @@ class TeamMember(models.Model):
 
     def __str__(self):
         return f"{self.name} — {self.position}"
-
-
-class Feedback(models.Model):
-    restaurant = models.ForeignKey(
-        Restaurant,
-        on_delete=models.SET_NULL,
-        related_name="feedback_messages",
-        verbose_name="Ресторан",
-        null=True,
-        blank=True,
-    )
-    name = models.CharField("Имя", max_length=100)
-    email = models.EmailField("Электронная почта")
-    message = models.TextField("Сообщение")
-    created_at = models.DateTimeField("Дата отправки", auto_now_add=True)
-    is_read = models.BooleanField("Прочитано", default=False)
-
-    class Meta:
-        verbose_name = "Обратная связь"
-        verbose_name_plural = "Обратная связь"
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"Сообщение от {self.name}"

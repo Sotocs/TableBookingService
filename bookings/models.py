@@ -1,4 +1,3 @@
-
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -25,11 +24,20 @@ class Reservation(models.Model):
         on_delete=models.PROTECT,
         related_name="reservations",
         verbose_name="Столик",
+        null=True,
+        blank=True,
+    )
+    restaurant = models.ForeignKey(
+        "restaurants.Restaurant",
+        on_delete=models.PROTECT,
+        related_name="reservations",
+        verbose_name="Ресторан",
     )
     date = models.DateField("Дата")
     start_time = models.TimeField("Время начала")
     end_time = models.TimeField("Время окончания")
     guests_count = models.PositiveSmallIntegerField("Количество гостей")
+    phone = models.CharField("Телефон для связи", max_length=20, blank=True, default="")
     status = models.CharField(
         "Статус",
         max_length=20,
@@ -56,8 +64,15 @@ class Reservation(models.Model):
 
         if self.start_time and self.end_time:
             if self.start_time >= self.end_time:
-                errors["end_time"] = (
-                    "Время окончания должно быть позже времени начала."
+                errors["end_time"] = "Время окончания должно быть позже времени начала."
+            elif self.restaurant_id and (
+                self.start_time < self.restaurant.opening_time
+                or self.end_time > self.restaurant.closing_time
+            ):
+                errors["start_time"] = (
+                    "Бронирование должно полностью помещаться в график работы "
+                    f"ресторана: {self.restaurant.opening_time:%H:%M}–"
+                    f"{self.restaurant.closing_time:%H:%M}."
                 )
 
         if self.guests_count and self.table_id:
@@ -67,6 +82,8 @@ class Reservation(models.Model):
                 )
 
         if self.table_id:
+            if self.table.restaurant_id != self.restaurant_id:
+                errors["table"] = "Столик должен относиться к выбранному ресторану."
             if not self.table.is_active:
                 errors["table"] = "Этот столик сейчас недоступен."
 
@@ -78,11 +95,7 @@ class Reservation(models.Model):
             self.Status.CONFIRMED,
         ]
 
-        if (
-            self.status in active_statuses
-            and self.date
-            and self.start_time
-        ):
+        if self.status in active_statuses and self.date and self.start_time:
             today = timezone.localdate()
 
             if self.date < today:
@@ -124,7 +137,4 @@ class Reservation(models.Model):
             raise ValidationError(errors)
 
     def __str__(self):
-        return (
-            f"Бронирование №{self.pk}: "
-            f"{self.date} {self.start_time}"
-        )
+        return f"Бронирование №{self.pk}: " f"{self.date} {self.start_time}"
