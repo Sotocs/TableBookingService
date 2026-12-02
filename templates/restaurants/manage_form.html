@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% if restaurant.pk %}Настройки ресторана{% else %}Новый ресторан{% endif %} — QuickSeat{% endblock %}
+{% block content %}
+<div class="container" style="max-width:800px">
+  <h1 class="page-title">{% if restaurant.pk %}Настройки ресторана{% else %}Новый ресторан{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="panel p-4 p-md-5">
+    {% csrf_token %}
+    <h2 class="h5 mb-3">Информация о ресторане</h2>
+    {% for field in form %}<div class="mb-3">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    <hr><h2 class="h5">Столики</h2><p class="small text-muted">Администратор бронирований назначает столик после получения заявки.</p>
+    {{ table_formset.management_form }}
+    <div id="table-form-list">
+      {% for table_form in table_formset %}
+        <div class="row g-2 align-items-end border-top py-3 table-form-row">
+          {{ table_form.id }}
+          {% for field in table_form.visible_fields %}
+            <div class="col">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}</div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <p class="small text-muted">Добавлять новые столики через эту панель нельзя.</p>
+    {% for error in table_formset.non_form_errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}
+    <div class="mt-4"><button class="btn btn-primary">Сохранить</button><a class="btn btn-link" href="{% url 'restaurant_manage_list' %}">Отмена</a></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+{% endblock %}

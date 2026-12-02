@@ -1,11 +1,14 @@
 from django.contrib import admin
 
-from .models import Feedback, Restaurant, Service, Table, TeamMember
+from .models import Restaurant, Service, Table, TeamMember
 
 
 class TableInline(admin.TabularInline):
     model = Table
-    extra = 1
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 class ServiceInline(admin.TabularInline):
@@ -32,6 +35,9 @@ class TableAdmin(admin.ModelAdmin):
     list_filter = ("restaurant", "is_active")
     search_fields = ("restaurant__name",)
 
+    def has_add_permission(self, request):
+        return False
+
 
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
@@ -45,11 +51,3 @@ class TeamMemberAdmin(admin.ModelAdmin):
     list_display = ("name", "position", "restaurant", "is_active")
     list_filter = ("restaurant", "is_active")
     search_fields = ("name", "position")
-
-
-@admin.register(Feedback)
-class FeedbackAdmin(admin.ModelAdmin):
-    list_display = ("name", "email", "restaurant", "created_at", "is_read")
-    list_filter = ("is_read", "restaurant", "created_at")
-    search_fields = ("name", "email", "message")
-    readonly_fields = ("created_at",)

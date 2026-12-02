@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Заявки — QuickSeat{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="page-title">Панель администратора</h1>
+  <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5">Заявки на бронирование</h2><a class="btn btn-sm btn-primary" href="{% url 'booking_manage_create' %}">Добавить</a></div>
+  {% for booking in reservations %}
+    <article class="panel p-3 p-md-4 mb-3">
+      <div class="row align-items-center g-3">
+        <div class="col-md-3"><strong>{{ booking.user.get_full_name|default:booking.user.username }}</strong><div class="small text-muted">{{ booking.user.email }}</div><div class="small">Телефон: {{ booking.phone|default:"не указан" }}</div></div>
+        <div class="col-md-3">{{ booking.restaurant.name }}<div class="small text-muted">{{ booking.restaurant.address }}</div></div>
+        <div class="col-md-3">{{ booking.date|date:"d.m.Y" }} · {{ booking.start_time|time:"H:i" }}–{{ booking.end_time|time:"H:i" }}<div class="small text-muted">{{ booking.guests_count }} гостей · {{ booking.get_status_display }}</div></div>
+        <div class="col-md-3">{% if booking.table %}Столик №{{ booking.table.number }}{% else %}<span class="text-muted">Столик не назначен</span>{% endif %}</div>
+      </div>
+      {% if booking.status == "pending" %}
+        <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+          <form method="post" action="{% url 'booking_manage_action' booking.pk %}" class="d-flex gap-2">{% csrf_token %}<select name="table_id" class="form-select form-select-sm" required><option value="">Назначить столик</option>{% for table in booking.restaurant.tables.all %}{% if table.is_active %}<option value="{{ table.pk }}" {% if booking.table_id == table.pk %}selected{% endif %}>№{{ table.number }} · {{ table.capacity }} мест</option>{% endif %}{% endfor %}</select><button name="action" value="assign_table" class="btn btn-sm btn-outline-primary">Сохранить столик</button></form>
+          {% if booking.table_id %}<form method="post" action="{% url 'booking_manage_action' booking.pk %}">{% csrf_token %}<button name="action" value="confirm" class="btn btn-sm btn-primary">Подтвердить</button></form>{% endif %}
+        </div>
+      {% endif %}
+      {% if booking.status == "pending" or booking.status == "confirmed" %}
+        <form method="post" action="{% url 'booking_manage_action' booking.pk %}" class="mt-2">{% csrf_token %}<button name="action" value="cancel" class="btn btn-sm btn-outline-secondary">Отменить</button></form>
+      {% endif %}
+      <form method="post" action="{% url 'booking_manage_action' booking.pk %}" class="mt-2" onsubmit="return confirm('Удалить бронирование?')">{% csrf_token %}<button name="action" value="delete" class="btn btn-sm btn-outline-danger">Удалить</button></form>
+    </article>
+  {% empty %}<div class="panel p-5 text-center">Заявок пока нет.</div>{% endfor %}
+</div>
+{% endblock %}

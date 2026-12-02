@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Аккаунт — QuickSeat{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="page-title">Мои заявки</h1>
+  {% if reservations %}
+    <div class="row justify-content-center g-3">
+      {% for booking in reservations %}
+        <div class="col-lg-8"><article class="panel p-4">
+          <div class="d-flex justify-content-between gap-3">
+            <div>
+              <span class="badge text-bg-primary">{{ booking.get_status_display }}</span>
+              <h2 class="h5 mt-2">{{ booking.restaurant.name }}</h2>
+              <div class="text-muted">{{ booking.date|date:"d.m.Y" }} · {{ booking.start_time|time:"H:i" }}–{{ booking.end_time|time:"H:i" }} · {{ booking.guests_count }} гостей</div>
+              <div class="mt-2">{% if booking.table %}Столик №{{ booking.table.number }}{% else %}Столик назначит администратор{% endif %}</div>
+              {% if booking.comment %}<p class="small mt-2 mb-0">{{ booking.comment }}</p>{% endif %}
+            </div>
+            {% if booking.status == "pending" %}<div class="d-flex flex-column gap-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'edit_reservation' booking.pk %}">Изменить</a><form method="post" action="{% url 'cancel_reservation' booking.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Отменить</button></form></div>{% endif %}
+          </div>
+        </article></div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel p-5 text-center"><p>Заявок пока нет.</p><a href="{% url 'home' %}" class="btn btn-primary">Выбрать ресторан</a></div>
+  {% endif %}
+</div>
+{% endblock %}
