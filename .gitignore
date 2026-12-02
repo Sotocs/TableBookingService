@@ -18,10 +18,6 @@ env/
 
 # Django
 staticfiles/
-media/*
-!media/restaurants/
-media/restaurants/*
-!media/restaurants/*.png
 *.log
 db.sqlite3
 
@@ -44,4 +40,3 @@ htmlcov/
 dist/
 build/
 *.egg-info/
-/media/
